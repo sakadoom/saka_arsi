@@ -1,0 +1,34 @@
+node_modules/
+dist/
+build/
+coverage/
+
+# Rahasia - jangan pernah di-commit
+.env
+.env.local
+.env.*.local
+
+# Database SQLite
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Prisma generated client
+server/src/generated/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Log
+*.log
+logs/
+npm-debug.log*
+
+# Vite
+.vite/
+client/dist/
