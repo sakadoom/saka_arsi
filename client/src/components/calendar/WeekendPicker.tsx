@@ -1,5 +1,4 @@
-export const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-export const DAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+import { DAY_NAMES } from '../../lib/dayNames';
 
 interface WeekendPickerProps {
   value: number[];

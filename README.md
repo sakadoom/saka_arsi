@@ -114,7 +114,17 @@ npm run build        # build shared, server, dan client
 ```
 
 Test server memakai database SQLite terpisah (`server/prisma/test.db`) yang dibuat
-otomatis dan tidak mengganggu `dev.db`.
+otomatis dan tidak mengganggu `dev.db`. Prisma Client dibuat saat `npm install`
+(lewat `postinstall`) dan saat migrasi dijalankan, jadi `npm test` tidak perlu
+membangunnya ulang - jangan jalankan `prisma generate` saat `npm run dev` masih hidup
+(di Windows berkas engine Prisma terkunci oleh proses server).
+
+Setelah mengubah `server/prisma/schema.prisma`, perbarui client dan migrasinya dengan:
+
+```bash
+npm run db:migrate:dev -w server   # membuat migrasi baru + prisma generate
+npm run prisma:generate -w server  # hanya membangun ulang Prisma Client
+```
 
 Menjalankan test satu workspace saja:
 
@@ -132,7 +142,8 @@ npm test -w client
 | `npm run build` | Build shared, server, dan client |
 | `npm run typecheck` | Pemeriksaan tipe di semua workspace |
 | `npm test` | Menjalankan seluruh test |
-| `npm run db:migrate` | Menerapkan migrasi Prisma |
+| `npm run db:migrate` | Menerapkan migrasi Prisma (`prisma migrate deploy`) |
+| `npm run db:migrate:dev -w server` | Membuat migrasi baru saat skema berubah |
 | `npm run db:seed` | Mengisi data contoh (idempoten) |
 | `npm run db:reset` | Mengosongkan database lalu mengisi ulang data contoh |
 
@@ -186,9 +197,24 @@ mengembalikan `{ "tasks": [...] }` berisi seluruh tugas terbaru.
 ## Struktur repository
 
 ```
-shared/src/   dates calendar scheduler cpm pert cost schemas types   (mesin inti + test)
-server/       prisma (schema, migrasi, seed) + src (routes, services, middleware, tests)
-client/src/   api hooks lib components (gantt, pert, tasks, team, calendar, ui) pages
+gantt-project-app/
+├─ package.json          (npm workspaces: shared, server, client)
+├─ tsconfig.base.json
+├─ .gitignore  .env.example  README.md  PROGRESS.md
+├─ shared/src/     dates calendar scheduler cpm pert cost schemas types index (+ *.test.ts)
+├─ server/
+│   ├─ prisma/     schema.prisma  seed.ts  migrations/
+│   └─ src/        index app config db env
+│       middleware/  auth error validate
+│       routes/      auth projects tasks dependencies resources assignments calendar analysis
+│       services/    recompute snapshot
+│       tests/       auth tasks dependencies calendar resources analysis ownership (+ helpers)
+└─ client/
+    ├─ index.html  vite.config.ts  (proxy /api ke server)
+    └─ src/  main.tsx App.tsx
+        api/  hooks/  lib/  styles/
+        pages/       Login Register Projects Gantt Team Calendar Analysis
+        components/  gantt/ pert/ tasks/ team/ calendar/ ui/ layout/
 ```
 
 ## Asumsi
@@ -216,7 +242,15 @@ client/src/   api hooks lib components (gantt, pert, tasks, team, calendar, ui) 
 8. **Kedalaman tugas.** Kedalaman maksimal 3 level; menambah level keempat ditolak
    dengan status `422` dan pesan yang jelas.
 9. **Port.** Server memakai `3001` dan client `5173` dengan `strictPort`.
-10. **Tidak ada fitur tambahan.** Implementasi mengikuti dokumen blueprint; hal-hal yang
+10. **Penyesuaian struktur folder.** Struktur mengikuti blueprint, dengan satu folder
+    tambahan `client/src/components/layout/` untuk `AppLayout` (bingkai halaman) dan
+    `ProjectLayout` (navigasi tab proyek). Komponen halaman lain ditempatkan tepat pada
+    folder yang disebutkan dokumen (`gantt/`, `pert/`, `tasks/`, `team/`, `calendar/`, `ui/`).
+11. **Respons daftar anggota tim.** `GET /projects/:id/resources` mengembalikan data
+    anggota beserta ringkasan tugas yang dialokasikan, total biaya, dan puncak alokasi,
+    karena halaman Tim memerlukan informasi tersebut. Data dasarnya tetap dari model
+    `Resource`.
+12. **Tidak ada fitur tambahan.** Implementasi mengikuti dokumen blueprint; hal-hal yang
     ambigu diselesaikan dengan opsi paling sederhana dan dicatat di bagian ini.
 
 ## Catatan keamanan

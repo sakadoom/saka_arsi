@@ -75,9 +75,17 @@ dari item pertama yang belum dicentang.
 
 ## Fase 6 - Push ke GitHub
 
-- [ ] URL repository diterima dari manusia
-- [ ] `git init`, commit, branch main, remote origin, push
+- [x] URL repository ditanyakan ke manusia (manusia memilih melakukan push sendiri)
+- [x] `git init`, commit awal dibuat di branch `main` (`4205c68`, 101 berkas)
+- [ ] `git remote add origin <URL>` dan `git push -u origin main` - dijalankan manusia
 - [ ] Gate: `git log` ada commit dan `git push` sukses
+
+Perintah yang perlu dijalankan manusia:
+
+```bash
+git remote add origin https://github.com/USERNAME/gantt-project-app.git
+git push -u origin main
+```
 
 ## Acceptance checklist (Bagian 12)
 

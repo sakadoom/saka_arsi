@@ -1,23 +1,11 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
 import { useParams } from 'react-router-dom';
-import { formatIDR, formatISODateID, resourceCreateSchema, type ResourceCreateInput } from 'shared';
+import { formatIDR, formatISODateID } from 'shared';
 import { errorMessage } from '../api/client';
 import { resourcesApi } from '../api/projects';
-import {
-  Badge,
-  Button,
-  Card,
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  Field,
-  Input,
-  Modal,
-  Spinner,
-} from '../components/ui';
+import { TeamMemberDialog } from '../components/team/TeamMemberDialog';
+import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Spinner } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import { projectKeys, useAnalysis, useResourceLoad } from '../hooks/useProject';
 
@@ -35,82 +23,40 @@ export function TeamPage() {
   });
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<ResourceCreateInput>({
-    resolver: zodResolver(resourceCreateSchema),
-    defaultValues: { name: '', email: '', role: '', salary: 0 },
-  });
-
-  const current = resources?.find((item) => item.resourceId === dialog.resourceId) ?? null;
-
-  const invalidate = () => {
-    if (!projectId) return;
-    void queryClient.invalidateQueries({ queryKey: projectKeys.resources(projectId) });
-    void queryClient.invalidateQueries({ queryKey: projectKeys.analysis(projectId) });
-  };
-
-  const saveResource = useMutation({
-    mutationFn: async (values: ResourceCreateInput) => {
-      if (!projectId) throw new Error('Proyek belum dipilih.');
-      if (dialog.resourceId) {
-        return resourcesApi.update(dialog.resourceId, values);
-      }
-      return resourcesApi.create(projectId, values);
-    },
-    onSuccess: () => {
-      invalidate();
-      notify('Data anggota tim disimpan.');
-      setDialog({ open: false, resourceId: null });
-      reset();
-    },
-    onError: (mutationError) => notify(errorMessage(mutationError), 'error'),
-  });
-
   const removeResource = useMutation({
     mutationFn: (resourceId: string) => resourcesApi.remove(resourceId),
     onSuccess: () => {
-      invalidate();
+      if (projectId) {
+        void queryClient.invalidateQueries({ queryKey: projectKeys.resources(projectId) });
+        void queryClient.invalidateQueries({ queryKey: projectKeys.analysis(projectId) });
+      }
       notify('Anggota tim dihapus.');
       setDeleteTarget(null);
     },
     onError: (mutationError) => notify(errorMessage(mutationError), 'error'),
   });
 
-  const openCreate = () => {
-    reset({ name: '', email: '', role: '', salary: 0 });
-    setDialog({ open: true, resourceId: null });
-  };
-
-  const openEdit = (resourceId: string) => {
-    const row = resources?.find((item) => item.resourceId === resourceId);
-    if (!row) return;
-    reset({ name: row.name, email: row.email, role: row.role, salary: row.salary });
-    setDialog({ open: true, resourceId });
-  };
-
-  const onSubmit = handleSubmit((values) => saveResource.mutate(values));
-
   if (isPending) return <Spinner label="Memuat tim..." />;
   if (isError) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />;
 
   const overallocations = analysis.data?.overallocations ?? [];
+  const member = resources.find((row) => row.resourceId === dialog.resourceId) ?? null;
 
   return (
     <div className="space-y-4">
       <Card
         title="Anggota Tim"
         actions={
-          <Button size="sm" onClick={openCreate}>
+          <Button size="sm" onClick={() => setDialog({ open: true, resourceId: null })}>
             + Anggota
           </Button>
         }
       >
         {resources.length === 0 ? (
-          <EmptyState title="Belum ada anggota tim" description="Tambahkan anggota untuk mulai mengalokasikan tugas." />
+          <EmptyState
+            title="Belum ada anggota tim"
+            description="Tambahkan anggota untuk mulai mengalokasikan tugas."
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-xs">
@@ -133,7 +79,9 @@ export function TeamPage() {
                     <td className="px-2 py-2 font-medium text-slate-800">{row.name}</td>
                     <td className="px-2 py-2 text-slate-600">{row.email}</td>
                     <td className="px-2 py-2 text-slate-600">{row.role}</td>
-                    <td className="px-2 py-2 text-right tabular-nums text-slate-600">{formatIDR(row.salary)}</td>
+                    <td className="px-2 py-2 text-right tabular-nums text-slate-600">
+                      {formatIDR(row.salary)}
+                    </td>
                     <td className="px-2 py-2 text-right tabular-nums text-slate-600">
                       {formatIDR(row.dailyRate)}
                     </td>
@@ -161,7 +109,11 @@ export function TeamPage() {
                     </td>
                     <td className="px-2 py-2 text-right">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => openEdit(row.resourceId)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDialog({ open: true, resourceId: row.resourceId })}
+                        >
                           Ubah
                         </Button>
                         <Button
@@ -202,52 +154,12 @@ export function TeamPage() {
         )}
       </Card>
 
-      <Modal
+      <TeamMemberDialog
         open={dialog.open}
-        title={dialog.resourceId ? 'Ubah Anggota Tim' : 'Anggota Tim Baru'}
+        projectId={projectId as string}
+        member={member}
         onClose={() => setDialog({ open: false, resourceId: null })}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setDialog({ open: false, resourceId: null })}>
-              Batal
-            </Button>
-            <Button onClick={() => void onSubmit()} disabled={isSubmitting || saveResource.isPending}>
-              {saveResource.isPending ? 'Menyimpan...' : 'Simpan'}
-            </Button>
-          </>
-        }
-      >
-        <form className="space-y-3" onSubmit={onSubmit} noValidate>
-          <Field label="Nama" htmlFor="resource-name" error={errors.name?.message}>
-            <Input id="resource-name" {...register('name')} />
-          </Field>
-          <Field label="Email" htmlFor="resource-email" error={errors.email?.message}>
-            <Input id="resource-email" type="email" {...register('email')} />
-          </Field>
-          <Field label="Peran" htmlFor="resource-role" error={errors.role?.message}>
-            <Input id="resource-role" {...register('role')} />
-          </Field>
-          <Field
-            label="Gaji per bulan (rupiah)"
-            htmlFor="resource-salary"
-            error={errors.salary?.message}
-            hint="Tarif harian = gaji / 22 hari kerja."
-          >
-            <Input
-              id="resource-salary"
-              type="number"
-              min={0}
-              step={100000}
-              {...register('salary', { setValueAs: (value) => (value === '' ? 0 : Number(value)) })}
-            />
-          </Field>
-          {current ? (
-            <p className="text-[11px] text-slate-500">
-              Total biaya saat ini: {formatIDR(current.totalCost)} pada {current.assignments.length} tugas.
-            </p>
-          ) : null}
-        </form>
-      </Modal>
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

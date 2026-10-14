@@ -1,5 +1,12 @@
 import type { PointerEvent as ReactPointerEvent, RefObject, UIEvent } from 'react';
-import { todayISODate, type Dependency, type DependencyType, type ISODate, type Task } from 'shared';
+import {
+  dayOfWeek,
+  todayISODate,
+  type Dependency,
+  type DependencyType,
+  type ISODate,
+  type Task,
+} from 'shared';
 import {
   ROW_HEIGHT,
   ZOOM_DAY_WIDTH,
@@ -77,7 +84,7 @@ export function GanttChart({
     .map((day) => {
       const x = xOf(range, day, dayWidth);
       if (holidays.has(day)) return { day, x, fill: '#fee2e2', title: 'Hari libur' };
-      if (weekendDays.includes(new Date(`${day}T00:00:00Z`).getUTCDay())) {
+      if (weekendDays.includes(dayOfWeek(day))) {
         return { day, x, fill: '#f1f5f9', title: 'Akhir pekan' };
       }
       return null;

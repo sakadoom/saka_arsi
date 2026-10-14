@@ -14,6 +14,7 @@ import {
 import { errorMessage } from '../api/client';
 import { calendarApi } from '../api/projects';
 import { MiniCalendar } from '../components/calendar/MiniCalendar';
+import { workingDayNames } from '../lib/dayNames';
 import { WeekendPicker } from '../components/calendar/WeekendPicker';
 import { Button, Card, EmptyState, ErrorState, Field, Input, Spinner } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
@@ -131,12 +132,7 @@ export function CalendarPage() {
           <p className="mt-3 text-xs text-slate-500">
             Durasi tugas hanya menghitung hari kerja. Setelah disimpan, seluruh jadwal akan dihitung
             ulang otomatis. Hari kerja saat ini:{' '}
-            <span className="font-medium">
-              {['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
-                .filter((_, day) => !weekendDays.includes(day))
-                .join(', ') || 'tidak ada'}
-            </span>
-            .
+            <span className="font-medium">{workingDayNames(weekendDays)}</span>.
           </p>
         </Card>
 

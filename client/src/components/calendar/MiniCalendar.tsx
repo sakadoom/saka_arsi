@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { dayOfWeek, todayISODate, type ISODate } from 'shared';
-import { DAY_SHORT } from './WeekendPicker';
+import { DAY_SHORT } from '../../lib/dayNames';
 import { Button } from '../ui';
 
 interface MiniCalendarProps {

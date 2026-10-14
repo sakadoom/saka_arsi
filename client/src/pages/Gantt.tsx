@@ -5,7 +5,7 @@ import { todayISODate, type ProjectSnapshot, type Task } from 'shared';
 import { errorMessage } from '../api/client';
 import { tasksApi } from '../api/projects';
 import { GanttView } from '../components/gantt/GanttView';
-import { TaskDialog } from '../components/gantt/TaskDialog';
+import { TaskDialog } from '../components/tasks/TaskDialog';
 import { ZOOM_LABEL, ZOOM_LEVELS, type ZoomLevel } from '../components/gantt/timeline';
 import { Button, Card, EmptyState, ErrorState, Spinner } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
