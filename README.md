@@ -3,6 +3,10 @@
 Aplikasi web manajemen proyek berbasis **Gantt Chart**, multi-pengguna. Semua data
 disimpan di database SQLite melalui REST API (bukan `localStorage`), sehingga data
 tetap ada setelah halaman di-refresh.
+<img width="1917" height="1030" alt="image" src="https://github.com/user-attachments/assets/e6550de1-6d1f-45bd-b063-dcb48f6db228" />
+<img width="1897" height="1030" alt="image" src="https://github.com/user-attachments/assets/3d7fb4ea-c328-41d6-9e7a-2ba393874b36" />
+
+
 
 Antarmuka berbahasa Indonesia.
 
